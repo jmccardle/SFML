@@ -134,47 +134,20 @@ VideoMode VideoModeImpl::getDesktopMode()
         // Retrieve the default screen number
         int screen = DefaultScreen(display);
 
-        // Check if the XRandR extension is present
-        int version;
-        if (XQueryExtension(display, "RANDR", &version, &version, &version))
+        // The desktop mode is the root window's current geometry. XRRGetScreenInfo would
+        // give the same size, but it makes the X server re-probe every output (EDID over
+        // DDC), which takes most of a second on some multi-monitor setups. The root
+        // window's attributes are the server's current state, already rotated.
+        XWindowAttributes attributes;
+        if (XGetWindowAttributes(display, RootWindow(display, screen), &attributes))
         {
-            // Get the current configuration
-            XRRScreenConfiguration* config = XRRGetScreenInfo(display, RootWindow(display, screen));
-            if (config)
-            {
-                // Get the current video mode
-                Rotation currentRotation;
-                int currentMode = XRRConfigCurrentConfiguration(config, &currentRotation);
-
-                // Get the available screen sizes
-                int nbSizes;
-                XRRScreenSize* sizes = XRRConfigSizes(config, &nbSizes);
-                if (sizes && (nbSizes > 0))
-                {
-                    desktopMode = VideoMode(static_cast<unsigned int>(sizes[currentMode].width),
-                                            static_cast<unsigned int>(sizes[currentMode].height),
-                                            static_cast<unsigned int>(DefaultDepth(display, screen)));
-
-                    Rotation modeRotation;
-                    XRRConfigRotations(config, &modeRotation);
-
-                    if (modeRotation == RR_Rotate_90 || modeRotation == RR_Rotate_270)
-                        std::swap(desktopMode.width, desktopMode.height);
-                }
-
-                // Free the configuration instance
-                XRRFreeScreenConfigInfo(config);
-            }
-            else
-            {
-                // Failed to get the screen configuration
-                err() << "Failed to retrieve the screen configuration while trying to get the desktop video modes" << std::endl;
-            }
+            desktopMode = VideoMode(static_cast<unsigned int>(attributes.width),
+                                    static_cast<unsigned int>(attributes.height),
+                                    static_cast<unsigned int>(DefaultDepth(display, screen)));
         }
         else
         {
-            // XRandr extension is not supported: we cannot get the video modes
-            err() << "Failed to use the XRandR extension while trying to get the desktop video modes" << std::endl;
+            err() << "Failed to retrieve the root window attributes while trying to get the desktop video mode" << std::endl;
         }
 
         // Close the connection with the X server

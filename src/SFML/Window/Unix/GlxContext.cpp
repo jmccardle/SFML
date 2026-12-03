@@ -124,7 +124,9 @@ m_ownsWindow(false)
     ensureExtensionsInit(m_display, DefaultScreen(m_display));
 
     // Create the rendering surface (window or pbuffer if supported)
-    createSurface(shared, 1, 1, VideoMode::getDesktopMode().bitsPerPixel);
+    // Only the depth is needed: getDesktopMode() would make a RandR request that re-probes
+    // every output, which takes most of a second on some multi-monitor setups.
+    createSurface(shared, 1, 1, static_cast<unsigned int>(DefaultDepth(m_display, DefaultScreen(m_display))));
 
     // Create the context
     createContext(shared);
@@ -174,7 +176,9 @@ m_ownsWindow(false)
     ensureExtensionsInit(m_display, DefaultScreen(m_display));
 
     // Create the rendering surface (window or pbuffer if supported)
-    createSurface(shared, width, height, VideoMode::getDesktopMode().bitsPerPixel);
+    // Only the depth is needed: getDesktopMode() would make a RandR request that re-probes
+    // every output, which takes most of a second on some multi-monitor setups.
+    createSurface(shared, width, height, static_cast<unsigned int>(DefaultDepth(m_display, DefaultScreen(m_display))));
 
     // Create the context
     createContext(shared);
